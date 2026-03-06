@@ -1,0 +1,197 @@
+{
+  "info": {
+    "name": "GlobePay POC API",
+    "description": "Test all GlobePay POC endpoints. See POSTMAN.md for setup order.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api/v1" },
+    { "key": "token", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "receiverUserId", "value": "" },
+    { "key": "paymentId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Signup",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice@test.com\",\n  \"password\": \"password123\",\n  \"display_name\": \"Alice\",\n  \"primary_currency\": \"USD\",\n  \"country_code\": \"US\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/signup",
+            "description": "Create user. Token is auto-saved to 'token'. Use country_code = 2 letters (US, BR), primary_currency = 3 (USD, BRL). Run this or Login, then Get Me.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "var json = pm.response.json();",
+                    "if (json.data && json.data.accessToken) {",
+                    "  pm.collectionVariables.set('token', json.data.accessToken);",
+                    "  console.log('Token saved');",
+                    "}"
+                  ],
+                  "type": "text/javascript"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice@test.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Get accessToken. Token is auto-saved to collection variable 'token'. Run this, then Get Me.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "exec": [
+                    "var json = pm.response.json();",
+                    "if (json.data && json.data.accessToken) {",
+                    "  pm.collectionVariables.set('token', json.data.accessToken);",
+                    "  console.log('Token saved');",
+                    "}"
+                  ],
+                  "type": "text/javascript"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "Get Me",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/me"
+          }
+        },
+        {
+          "name": "Get My Wallets",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/me/wallets"
+          }
+        },
+        {
+          "name": "Get My Balance",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/me/balance?currency=USD"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Payments",
+      "item": [
+        {
+          "name": "Send Payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"receiverUserId\": \"{{receiverUserId}}\",\n  \"amountMinor\": 2500,\n  \"currency\": \"USD\"\n}"
+            },
+            "url": "{{baseUrl}}/payments/send",
+            "description": "Idempotency-Key header required. Set receiverUserId to the RECIPIENT's user id (data.user.id from their Signup) — NOT your token."
+          }
+        },
+        {
+          "name": "Get Payment by ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/payments/{{paymentId}}"
+          }
+        },
+        {
+          "name": "Get Transactions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/transactions?limit=50&offset=0"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Freeze User",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/users/{{receiverUserId}}/freeze"
+          }
+        },
+        {
+          "name": "Unfreeze User",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/users/{{receiverUserId}}/unfreeze"
+          }
+        },
+        {
+          "name": "Reverse Payment",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/payments/{{paymentId}}/reverse"
+          }
+        },
+        {
+          "name": "Admin - Get All Transactions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/transactions?limit=100&offset=0"
+          }
+        },
+        {
+          "name": "Get Fraud Flags",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/fraud/flags?limit=100&offset=0"
+          }
+        }
+      ]
+    },
+    {
+      "name": "FX",
+      "item": [
+        {
+          "name": "Get FX Rates",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/fx/rates",
+            "description": "No auth required."
+          }
+        }
+      ]
+    }
+  ]
+}
