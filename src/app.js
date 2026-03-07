@@ -1,4 +1,3 @@
-const path = require('path');
 const express = require('express');
 const authRoutes = require('./routes/authRoutes');
 const paymentRoutes = require('./routes/paymentRoutes');
@@ -16,9 +15,6 @@ app.use('/api/v1', paymentRoutes);
 app.use('/api/v1', friendRoutes);
 app.use('/api/v1', adminRoutes);
 app.use('/api/v1', fxRoutes);
-
-// Optional: only serves files if you later build the client into src/frontend. Your app runs at client (Vite dev server).
-app.use(express.static(path.join(__dirname, 'frontend')));
 
 app.use((req, res) => {
   return error(res, 'NOT_FOUND', 'Not found', 404);

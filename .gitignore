@@ -1,6 +1,5 @@
 # Dependencies
 node_modules/
-client/node_modules/
 
 # Environment & secrets
 .env
@@ -10,7 +9,6 @@ client/node_modules/
 # Build outputs
 dist/
 build/
-client/dist/
 
 # Logs
 *.log
@@ -22,9 +20,10 @@ yarn-error.log*
 .DS_Store
 Thumbs.db
 
-# IDE
+# IDE / editor
 .idea/
 .vscode/
+.cursor/
 *.swp
 *.swo
 
